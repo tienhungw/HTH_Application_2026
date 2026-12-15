@@ -1,0 +1,4 @@
+DoAn2026.Common.Configuration.CommonWebAutoConfiguration
+DoAn2026.Common.Configuration.CommonSecurityAutoConfiguration
+DoAn2026.Common.Configuration.CommonKafkaAutoConfiguration
+DoAn2026.Common.Configuration.CommonEventAutoConfiguration

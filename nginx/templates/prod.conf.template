@@ -1,0 +1,141 @@
+# Cấu hình Nginx cho TRIỂN KHAI THẬT (docker-compose.prod.yml). Bản dev vẫn là nginx/nginx.conf.
+# Lúc khởi động, image nginx chính thức thay ${DOMAIN} bằng biến môi trường (envsubst) rồi ghi ra
+# /etc/nginx/nginx.conf. Chỉ biến môi trường đã định nghĩa mới bị thay, nên biến của nginx ($host...) giữ nguyên.
+# Chứng chỉ: /etc/letsencrypt/live/api.${DOMAIN}/ (deploy/init-certs.sh lấy lần đầu, deploy/renew-certs.sh gia hạn).
+
+worker_processes auto;
+
+events {
+  worker_connections 1024;
+}
+
+http {
+  include       mime.types;
+  default_type  application/octet-stream;
+  sendfile      on;
+  keepalive_timeout 65;
+  server_tokens off;
+
+  gzip on;
+  gzip_vary on;
+  gzip_min_length 1024;
+  gzip_types text/plain application/json application/javascript;
+
+  # Lớp chặn phụ; Gateway mới là nơi rate limit chính
+  limit_req_zone $binary_remote_addr zone=api_zone:10m rate=100r/s;
+
+  # DNS nội bộ của Docker: tự phân giải lại IP của api-gateway khi container được tạo lại
+  resolver 127.0.0.11 valid=10s ipv6=off;
+
+  upstream gateway_upstream {
+    zone gateway_upstream 64k;
+    server api-gateway:8080 resolve;
+    keepalive 32;
+  }
+
+  # Trang quản trị web (frontend/admin-web)
+  upstream admin_upstream {
+    zone admin_upstream 64k;
+    server admin-web:80 resolve;
+  }
+
+  map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+  }
+
+  # ---- Cổng 80: thử thách Let's Encrypt (HTTP-01) và chuyển hướng mọi thứ khác sang https ----
+  server {
+    listen 80 default_server;
+    server_name _;
+
+    location ^~ /.well-known/acme-challenge/ {
+      root /var/www/certbot;
+      default_type text/plain;
+    }
+
+    # Healthcheck của docker compose gọi http://127.0.0.1/nginx-health
+    location = /nginx-health {
+      access_log off;
+      default_type text/plain;
+      return 200 "ok";
+    }
+
+    location / {
+      return 301 https://$host$request_uri;
+    }
+  }
+
+  # ---- Tên miền lạ hoặc truy cập bằng IP qua 443: từ chối bắt tay TLS ----
+  server {
+    listen 443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+  }
+
+  # ---- api.${DOMAIN}: REST API và WebSocket ----
+  server {
+    listen 443 ssl;
+    http2 on;
+    server_name api.${DOMAIN};
+    client_max_body_size 10m;
+
+    ssl_certificate     /etc/letsencrypt/live/api.${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/api.${DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # HSTS 1 năm, không includeSubDomains: mqtt.${DOMAIN} không phải dịch vụ web
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # REST API -> api-gateway (không cache: hầu hết API cần đăng nhập và dữ liệu thay đổi liên tục)
+    location /api/ {
+      limit_req zone=api_zone burst=200 nodelay;
+      proxy_pass http://gateway_upstream;
+      proxy_http_version 1.1;
+      proxy_set_header Host $host;
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+      proxy_set_header Connection "";
+      proxy_read_timeout 30s;
+      proxy_send_timeout 30s;
+    }
+
+    # WebSocket (/ws/social/**, /ws/running/** của gateway): app dùng wss://api.${DOMAIN}/ws/...
+    location /ws/ {
+      proxy_pass http://gateway_upstream;
+      proxy_http_version 1.1;
+      proxy_set_header Host $host;
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection $connection_upgrade;
+      proxy_read_timeout 3600s;
+    }
+
+    # Trang quản trị web (frontend/admin-web): file tĩnh do container admin-web phục vụ; API vẫn qua /api/
+    location = /admin {
+      return 301 /admin/;
+    }
+    location /admin/ {
+      proxy_pass http://admin_upstream;
+      proxy_http_version 1.1;
+      proxy_set_header Host $host;
+      proxy_set_header Connection "";
+    }
+
+    # Mọi đường dẫn khác: app chính là React Native trên điện thoại, không có web
+    location / {
+      default_type application/json;
+      return 404 '{"code":1004,"message":"Not found","result":null}';
+    }
+  }
+}

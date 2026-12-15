@@ -1,0 +1,602 @@
+name: doan2026
+
+networks:
+  backend-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  redis-data:
+  zookeeper-data:
+  zookeeper-log:
+  kafka-data:
+  grafana-data:
+  # Named volume thay vì bind mount: tránh lỗi quyền file (uid 1883) trên Windows
+  mosquitto-data:
+  # Các phiên bản mô hình XGBoost Ranking của route-service
+  route-models:
+
+# ----------------------------------------------------------------------------
+# Biến và cấu hình dùng chung (YAML anchor)
+# ----------------------------------------------------------------------------
+x-app-env: &app-env
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN}
+  TZ: Asia/Ho_Chi_Minh
+
+x-app-defaults: &app-defaults
+  restart: unless-stopped
+  networks: [backend-net]
+  logging:
+    driver: "json-file"
+    options:
+      max-size: "20m"
+      max-file: "5"
+
+services:
+  # ==========================================================================
+  # HẠ TẦNG
+  # ==========================================================================
+  postgres:
+    # Có PostGIS vì running-service và route-service cần dữ liệu không gian
+    image: postgis/postgis:16-3.4-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      # Kiểm tra qua TCP: lúc khởi tạo lần đầu Postgres chạy server tạm chỉ nghe unix socket để chạy script init,
+      # kiểm tra qua socket sẽ báo healthy quá sớm khi database của service chưa được tạo
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [backend-net]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "--no-auth-warning", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [backend-net]
+    restart: unless-stopped
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.3
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+      KAFKA_HEAP_OPTS: "-Xmx256m -Xms128m"
+    volumes:
+      - zookeeper-data:/var/lib/zookeeper/data
+      - zookeeper-log:/var/lib/zookeeper/log
+    healthcheck:
+      # Image cp-zookeeper chỉ bật lệnh 4 chữ "srvr" (không có "ruok")
+      test: ["CMD-SHELL", "echo srvr | nc -w 2 localhost 2181 | grep -q Mode"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend-net]
+    restart: unless-stopped
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.3
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      # PLAINTEXT_HOST để chạy service bằng IDE trên máy host (localhost:29092)
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:29092
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+      # Mặc định Kafka lấy heap 1 GB: giảm để máy dev 16 GB chạy đủ cả hệ thống
+      KAFKA_HEAP_OPTS: "-Xmx512m -Xms256m"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    ports:
+      - "29092:29092"
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 30s
+    networks: [backend-net]
+    restart: unless-stopped
+
+  # Tạo toàn bộ topic rồi thoát (mã 0)
+  kafka-init:
+    image: confluentinc/cp-kafka:7.5.3
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: /bin/bash
+    command: /scripts/create-topics.sh
+    volumes:
+      - ./infra/kafka:/scripts:ro
+    networks: [backend-net]
+    restart: "no"
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_CLUSTERS_0_NAME: doan2026
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    ports:
+      - "8090:8080"
+    networks: [backend-net]
+    restart: unless-stopped
+
+  # Tạo file Dynamic Security (tài khoản admin MQTT) ở lần chạy đầu rồi thoát (mã 0)
+  mosquitto-init:
+    image: eclipse-mosquitto:2
+    entrypoint: ["sh", "/scripts/init-dynsec.sh"]
+    environment:
+      MQTT_ADMIN_USERNAME: ${MQTT_ADMIN_USERNAME}
+      MQTT_ADMIN_PASSWORD: ${MQTT_ADMIN_PASSWORD}
+    volumes:
+      - ./infra/mosquitto/init-dynsec.sh:/scripts/init-dynsec.sh:ro
+      - mosquitto-data:/mosquitto/data
+    networks: [backend-net]
+    restart: "no"
+
+  # MQTT broker cho thiết bị IoT (ESP32). Cổng 1883 mở ra host để ESP32 thật trong cùng mạng Wi-Fi kết nối được
+  mosquitto:
+    image: eclipse-mosquitto:2
+    depends_on:
+      mosquitto-init: { condition: service_completed_successfully }
+    environment:
+      MQTT_ADMIN_USERNAME: ${MQTT_ADMIN_USERNAME}
+      MQTT_ADMIN_PASSWORD: ${MQTT_ADMIN_PASSWORD}
+    volumes:
+      - ./infra/mosquitto/config:/mosquitto/config:ro
+      - mosquitto-data:/mosquitto/data
+    ports:
+      - "1883:1883"
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h 127.0.0.1 -u \"$$MQTT_ADMIN_USERNAME\" -P \"$$MQTT_ADMIN_PASSWORD\" -t '$$SYS/broker/uptime' -C 1 -W 5"]
+      interval: 10s
+      timeout: 8s
+      retries: 10
+    networks: [backend-net]
+    restart: unless-stopped
+
+  # SMTP giả cho môi trường dev: mọi mail OTP hiện ở http://localhost:8025, không gửi ra ngoài.
+  # Bật bằng: docker compose --profile mail up -d  (và đặt MAIL_HOST=mailpit trong .env)
+  mailpit:
+    image: axllent/mailpit:v1.20
+    profiles: ["mail"]
+    ports:
+      - "8025:8025"
+    networks: [backend-net]
+    restart: unless-stopped
+
+  # Giám sát. Chỉ bật khi cần: docker compose --profile observability up -d
+  prometheus:
+    image: prom/prometheus:latest
+    profiles: ["observability"]
+    volumes:
+      - ./infra/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    networks: [backend-net]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    profiles: ["observability"]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks: [backend-net]
+    restart: unless-stopped
+
+  # ==========================================================================
+  # ỨNG DỤNG
+  # Chỉ api-gateway và nginx mở cổng ra host. Muốn debug trực tiếp service:
+  # copy docker-compose.override.example.yml thành docker-compose.override.yml
+  # ==========================================================================
+  auth-service:
+    <<: *app-defaults
+    build:
+      context: ./backend
+      dockerfile: auth-service/Dockerfile
+    image: doan2026/auth-service:latest
+    # JVM dùng MaxRAMPercentage=75: không giới hạn container thì mỗi service có thể chiếm 75% RAM của Docker
+    mem_limit: 512m
+    environment:
+      <<: *app-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/auth_db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      MAIL_HOST: ${MAIL_HOST}
+      MAIL_PORT: ${MAIL_PORT}
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-true}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@doan2026.local}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+      OTP_HMAC_SECRET: ${OTP_HMAC_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PHONE: ${ADMIN_PHONE}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      # Role chỉ được một phiên đăng nhập (đăng nhập nơi khác thì phiên cũ bị đăng xuất)
+      APP_SESSION_SINGLE_SESSION_ROLES: ${APP_SESSION_SINGLE_SESSION_ROLES:-USER}
+      # Đăng nhập Google / Facebook: để trống = tắt (backend/auth-service/README.md)
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
+      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
+      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
+      FACEBOOK_GRAPH_VERSION: ${FACEBOOK_GRAPH_VERSION:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  user-service:
+    <<: *app-defaults
+    build:
+      context: ./backend
+      dockerfile: user-service/Dockerfile
+    image: doan2026/user-service:latest
+    # JVM dùng MaxRAMPercentage=75: không giới hạn container thì mỗi service có thể chiếm 75% RAM của Docker
+    mem_limit: 512m
+    environment:
+      <<: *app-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/user_db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  device-service:
+    <<: *app-defaults
+    build:
+      context: ./backend
+      dockerfile: device-service/Dockerfile
+    image: doan2026/device-service:latest
+    # JVM dùng MaxRAMPercentage=75: không giới hạn container thì mỗi service có thể chiếm 75% RAM của Docker
+    mem_limit: 512m
+    environment:
+      <<: *app-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/device_db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      MQTT_BROKER_URL: tcp://mosquitto:1883
+      MQTT_ADMIN_USERNAME: ${MQTT_ADMIN_USERNAME}
+      MQTT_ADMIN_PASSWORD: ${MQTT_ADMIN_PASSWORD}
+      MQTT_INGEST_USERNAME: ${MQTT_INGEST_USERNAME}
+      MQTT_INGEST_PASSWORD: ${MQTT_INGEST_PASSWORD}
+      MQTT_PUBLIC_HOST: ${MQTT_PUBLIC_HOST}
+      MQTT_PUBLIC_PORT: ${MQTT_PUBLIC_PORT:-1883}
+      MQTT_PUBLIC_TLS: ${MQTT_PUBLIC_TLS:-false}
+      DEVICE_CODE_HMAC_SECRET: ${DEVICE_CODE_HMAC_SECRET}
+      # Số tài khoản tối đa ghép một thiết bị
+      DEVICE_MAX_PAIRINGS: ${DEVICE_MAX_PAIRINGS:-3}
+      USER_SERVICE_URL: http://user-service:8082
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+      mosquitto: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  social-service:
+    <<: *app-defaults
+    build:
+      context: ./backend
+      dockerfile: social-service/Dockerfile
+    image: doan2026/social-service:latest
+    # JVM dùng MaxRAMPercentage=75: không giới hạn container thì mỗi service có thể chiếm 75% RAM của Docker
+    mem_limit: 512m
+    environment:
+      <<: *app-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/social_db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+      USER_SERVICE_URL: http://user-service:8082
+      RUNNING_SERVICE_URL: http://running-service:8086
+      RUNNING_SERVICE_ENABLED: ${RUNNING_SERVICE_ENABLED:-false}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+      PUSH_PROVIDER: ${PUSH_PROVIDER:-LOG}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-LOG}
+      SMS_API_KEY: ${SMS_API_KEY:-}
+      SMS_SECRET_KEY: ${SMS_SECRET_KEY:-}
+      SMS_SANDBOX: ${SMS_SANDBOX:-false}
+      SMS_GATEWAY_URL: ${SMS_GATEWAY_URL:-}
+      SMS_GATEWAY_USERNAME: ${SMS_GATEWAY_USERNAME:-}
+      SMS_GATEWAY_PASSWORD: ${SMS_GATEWAY_PASSWORD:-}
+      SMS_GATEWAY_SIM: ${SMS_GATEWAY_SIM:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+      user-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  club-service:
+    <<: *app-defaults
+    build:
+      context: ./backend
+      dockerfile: club-service/Dockerfile
+    image: doan2026/club-service:latest
+    # JVM dùng MaxRAMPercentage=75: không giới hạn container thì mỗi service có thể chiếm 75% RAM của Docker
+    mem_limit: 512m
+    environment:
+      <<: *app-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/club_db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SOCIAL_SERVICE_URL: http://social-service:8083
+      # Leader xem đường chạy bị gắn cờ (API nội bộ của running-service)
+      RUNNING_SERVICE_URL: http://running-service:8086
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+      social-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  running-service:
+    <<: *app-defaults
+    build:
+      context: ./backend
+      dockerfile: running-service/Dockerfile
+    image: doan2026/running-service:latest
+    # JVM dùng MaxRAMPercentage=75: không giới hạn container thì mỗi service có thể chiếm 75% RAM của Docker
+    mem_limit: 512m
+    environment:
+      <<: *app-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/running_db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+      DEVICE_SERVICE_URL: http://device-service:8085
+      USER_SERVICE_URL: http://user-service:8082
+      ROUTE_SERVICE_URL: http://route-service:8087
+      SOCIAL_SERVICE_URL: http://social-service:8083
+      # Dọn điểm GPS chi tiết (running-service README mục "Lưu điểm GPS")
+      TRACK_RETENTION: ${TRACK_RETENTION:-P30D}
+      TRACK_RETENTION_CRON: ${TRACK_RETENTION_CRON:-0 15 3 * * *}
+      TRACK_RETENTION_ENABLED: ${TRACK_RETENTION_ENABLED:-true}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+      device-service: { condition: service_healthy }
+      user-service: { condition: service_healthy }
+      route-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  # Nạp dữ liệu của nhóm (infra/route-data) vào route_db rồi thoát; phần nào đã có thì bỏ qua:
+  # bản đồ + thời tiết (Excel, CSV), rồi ngữ cảnh OSM cho đặc trưng route_context_v1 (MapHaDongosm.pbf)
+  route-data-init:
+    build: ./backend/route-service
+    image: doan2026/route-service:latest
+    networks: [backend-net]
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/route_db
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ./infra/route-data:/data:ro
+    command: >
+      sh -c "python scripts/import_road_network.py --xlsx /data/road_network_export.xlsx --csv /data/hanoi_environment_cleaned_v2.csv
+      && python scripts/import_osm_context.py --pbf /data/MapHaDongosm.pbf"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  route-service:
+    <<: *app-defaults
+    build: ./backend/route-service
+    image: doan2026/route-service:latest
+    # Đồ thị khoảng 65 nghìn node trong RAM ở tiến trình chính và 2 tiến trình sinh tuyến
+    mem_limit: 1536m
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/route_db
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN}
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
+      USER_SERVICE_URL: http://user-service:8082
+      RUNNING_SERVICE_URL: http://running-service:8086
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    volumes:
+      - route-models:/app/models
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+      route-data-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8087/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  # --------------------------------------------------------------------------
+  # DỮ LIỆU MẪU: chạy rồi thoát ở mỗi lần "docker compose up -d", chỉ thêm dòng còn thiếu. Xem README mục "Dữ liệu mẫu"
+  # --------------------------------------------------------------------------
+  # Chờ các service healthy vì bảng do Flyway của từng service tạo
+  db-seed:
+    image: postgis/postgis:16-3.4-alpine
+    networks: [backend-net]
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ./infra/postgres/seed:/seed:ro
+    entrypoint: ["psql", "-X", "-d", "auth_db", "-f", "/seed/seed-data.sql"]
+    depends_on:
+      auth-service: { condition: service_healthy }
+      user-service: { condition: service_healthy }
+      social-service: { condition: service_healthy }
+      club-service: { condition: service_healthy }
+      device-service: { condition: service_healthy }
+      running-service: { condition: service_healthy }
+      route-service: { condition: service_healthy }
+
+  # Tài khoản MQTT cho các thiết bị mẫu
+  mqtt-seed:
+    image: eclipse-mosquitto:2
+    networks: [backend-net]
+    restart: "no"
+    entrypoint: ["sh", "/scripts/seed-devices.sh"]
+    environment:
+      MQTT_ADMIN_USERNAME: ${MQTT_ADMIN_USERNAME}
+      MQTT_ADMIN_PASSWORD: ${MQTT_ADMIN_PASSWORD}
+    volumes:
+      - ./infra/mosquitto/seed-devices.sh:/scripts/seed-devices.sh:ro
+    depends_on:
+      mosquitto: { condition: service_healthy }
+
+  api-gateway:
+    <<: *app-defaults
+    build:
+      context: ./backend
+      dockerfile: api-gateway/Dockerfile
+    image: doan2026/api-gateway:latest
+    # JVM dùng MaxRAMPercentage=75: không giới hạn container thì mỗi service có thể chiếm 75% RAM của Docker
+    mem_limit: 512m
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+    depends_on:
+      redis: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+      user-service: { condition: service_healthy }
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  # Trang quản trị web (React + Vite), phục vụ tĩnh dưới /admin/ qua nginx chính
+  admin-web:
+    build: ./frontend/admin-web
+    image: doan2026/admin-web:latest
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [backend-net]
+    restart: unless-stopped
+
+  nginx:
+    build: ./nginx
+    image: doan2026/nginx:latest
+    depends_on:
+      api-gateway: { condition: service_healthy }
+      admin-web: { condition: service_started }
+    ports:
+      - "${NGINX_PORT:-80}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/nginx-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [backend-net]
+    restart: unless-stopped

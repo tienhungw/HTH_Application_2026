@@ -1,0 +1,116 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  cloud:
+    gateway:
+      # Không dùng StripPrefix: giữ nguyên đường dẫn khi chuyển xuống service
+      routes:
+        # Giới hạn chặt 5 request/phút/IP cho các API dễ bị dò mật khẩu / spam OTP.
+        # Phải đứng trước route auth chung (order nhỏ hơn).
+        - id: auth-strict
+          order: -1
+          uri: ${AUTH_SERVICE_URL:http://auth-service:8081}
+          predicates:
+            - Method=POST
+            - Path=/api/v1/auth/login,/api/v1/auth/social,/api/v1/auth/otp/resend,/api/v1/auth/password/forgot,/api/v1/auth/register
+          filters:
+            - name: JsonRateLimiter
+              args:
+                rate-limiter: authRateLimiter
+                key-resolver: authIpKeyResolver
+
+        - id: auth
+          uri: ${AUTH_SERVICE_URL:http://auth-service:8081}
+          predicates:
+            - Path=/api/v1/auth/**,/api/v1/admin/auth/**
+          filters:
+            - JsonRateLimiter
+
+        - id: user
+          uri: ${USER_SERVICE_URL:http://user-service:8082}
+          predicates:
+            - Path=/api/v1/users/**,/api/v1/admin/users/**
+          filters:
+            - JsonRateLimiter
+
+        - id: device
+          uri: ${DEVICE_SERVICE_URL:http://device-service:8085}
+          predicates:
+            - Path=/api/v1/devices/**,/api/v1/admin/devices/**
+          filters:
+            - JsonRateLimiter
+
+        - id: social
+          uri: ${SOCIAL_SERVICE_URL:http://social-service:8083}
+          predicates:
+            - Path=/api/v1/social/**,/api/v1/friends/**,/api/v1/run-invitations/**,/api/v1/chats/**,/api/v1/notifications/**,/api/v1/sos/**,/api/v1/articles/**,/api/v1/reports/**,/api/v1/admin/articles/**,/api/v1/admin/reports/**,/api/v1/admin/social/**
+          filters:
+            - JsonRateLimiter
+
+        # WebSocket STOMP: không gắn rate limit vì một kết nối sống rất lâu
+        - id: social-ws
+          uri: ${SOCIAL_WS_URL:ws://social-service:8083}
+          predicates:
+            - Path=/ws/social/**
+
+        - id: club
+          uri: ${CLUB_SERVICE_URL:http://club-service:8084}
+          predicates:
+            - Path=/api/v1/clubs/**,/api/v1/admin/clubs/**
+          filters:
+            - JsonRateLimiter
+
+        - id: route
+          uri: ${ROUTE_SERVICE_URL:http://route-service:8087}
+          predicates:
+            - Path=/api/v1/routes/**,/api/v1/admin/routes/**
+          filters:
+            - JsonRateLimiter
+
+        - id: running
+          uri: ${RUNNING_SERVICE_URL:http://running-service:8086}
+          predicates:
+            - Path=/api/v1/runs/**,/api/v1/admin/runs/**
+          filters:
+            - JsonRateLimiter
+
+        # WebSocket STOMP số liệu buổi chạy: không gắn rate limit vì một kết nối sống rất lâu
+        - id: running-ws
+          uri: ${RUNNING_WS_URL:ws://running-service:8086}
+          predicates:
+            - Path=/ws/running/**
+
+app:
+  gateway:
+    jwt-public-key: ${JWT_PUBLIC_KEY:}
+    cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8081,http://localhost:19006}
+    # Đường dẫn không cần token. method để trống nghĩa là mọi method.
+    public-paths:
+      - { method: POST, path: /api/v1/auth/register }
+      - { method: POST, path: /api/v1/auth/register/verify }
+      - { method: POST, path: /api/v1/auth/otp/resend }
+      - { method: POST, path: /api/v1/auth/login }
+      # Chỉ đúng đường dẫn này; /auth/social/link và DELETE /auth/social/{provider} vẫn cần token
+      - { method: POST, path: /api/v1/auth/social }
+      - { method: POST, path: /api/v1/auth/refresh }
+      - { method: POST, path: /api/v1/auth/password/forgot }
+      - { method: POST, path: /api/v1/auth/password/forgot/verify }
+      - { method: POST, path: /api/v1/auth/password/reset }
+      # Bắt tay WebSocket không cần token: xác thực ở khung CONNECT của STOMP
+      - { method: GET, path: /ws/social/** }
+      - { method: GET, path: /ws/running/** }
+      - { method: GET, path: /actuator/health }
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

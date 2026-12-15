@@ -1,0 +1,116 @@
+# Cấu hình TRIỂN KHAI THẬT (VPS + tên miền + TLS), dùng chồng lên docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Cần Docker Compose >= 2.24.4 (cú pháp !reset / !override). Hướng dẫn từng bước: deploy/README.md.
+#
+# Chỉ mở ra Internet: 80 (Let's Encrypt + chuyển hướng sang https), 443 (Nginx), 8883 (MQTT TLS).
+# Lưu ý: cổng Docker publish ra 0.0.0.0 đi thẳng qua iptables, KHÔNG bị ufw chặn. Vì vậy mọi cổng khác phải
+# được gỡ ở đây (ports: !reset []), không trông vào tường lửa. Công cụ quản trị chỉ bind 127.0.0.1 (dùng qua SSH tunnel).
+
+volumes:
+  # Chứng chỉ Let's Encrypt (certbot ghi, Nginx đọc)
+  letsencrypt:
+  # Thư mục webroot cho thử thách HTTP-01 (/.well-known/acme-challenge/)
+  certbot-www:
+  # Bản sao chứng chỉ mqtt.<tên-miền> thuộc user mosquitto (uid 1883): Mosquitto đọc lại khi nhận SIGHUP
+  # sau khi đã hạ quyền, nên không đọc được privkey chỉ root đọc được trong /etc/letsencrypt
+  mosquitto-certs:
+
+services:
+  # ---------------------------------------------------------------- hạ tầng: không mở cổng ra host
+  postgres:
+    ports: !reset []
+
+  redis:
+    ports: !reset []
+
+  kafka:
+    ports: !reset []
+
+  # Tắt mặc định ở prod. Cần xem thì: docker compose ... --profile kafka-ui up -d kafka-ui
+  # rồi ssh -L 8090:127.0.0.1:8090 <user>@<VPS> và mở http://localhost:8090 trên máy mình
+  kafka-ui:
+    profiles: ["kafka-ui"]
+    ports: !override
+      - "127.0.0.1:8090:8080"
+
+  mailpit:
+    ports: !reset []
+
+  prometheus:
+    ports: !reset []
+
+  # Profile observability; mật khẩu admin lấy từ .env, không có tài khoản ẩn danh.
+  # Xem qua SSH tunnel: ssh -L 3000:127.0.0.1:3000 <user>@<VPS>
+  # Không dùng ${GRAFANA_ADMIN_PASSWORD:?...}: Compose báo lỗi cả khi profile chưa bật. Thay vào đó container
+  # từ chối khởi động nếu mật khẩu trống hoặc là "admin" (/run.sh là entrypoint gốc của image grafana).
+  grafana:
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    entrypoint:
+      - sh
+      - -c
+      - |
+        if [ -z "$$GF_SECURITY_ADMIN_PASSWORD" ] || [ "$$GF_SECURITY_ADMIN_PASSWORD" = "admin" ]; then
+          echo "Dat GRAFANA_ADMIN_PASSWORD trong .env (khong dung admin/admin)" >&2
+          exit 1
+        fi
+        exec /run.sh
+    ports: !override
+      - "127.0.0.1:3000:3000"
+
+  # Gateway chỉ nhận request qua Nginx trong mạng Docker (CORS_ALLOWED_ORIGINS lấy từ .env như bản dev)
+  api-gateway:
+    ports: !reset []
+
+  # ---------------------------------------------------------------- dữ liệu mẫu: TẮT ở prod
+  # Tài khoản mẫu dùng chung một mật khẩu ghi trong repo, không được có trên máy chủ thật.
+  # Máy chủ chỉ để trình diễn thì bật bằng: $DC --profile seed up -d
+  db-seed:
+    profiles: ["seed"]
+  mqtt-seed:
+    profiles: ["seed"]
+
+  # ---------------------------------------------------------------- MQTT: chỉ 8883 (TLS) ra Internet
+  # Listener 1883 vẫn chạy cho mạng Docker nội bộ (device-service, healthcheck) nhưng không publish ra host
+  mosquitto:
+    ports: !override
+      - "8883:8883"
+    volumes:
+      - ./infra/mosquitto/config-prod:/mosquitto/config:ro
+      - mosquitto-certs:/mosquitto/certs:ro
+
+  # Thông tin trả cho admin khi đăng ký thiết bị: tên miền + 8883 + TLS (ghi đè giá trị demo trong .env)
+  device-service:
+    environment:
+      MQTT_PUBLIC_HOST: mqtt.${DOMAIN:?Dat DOMAIN trong .env}
+      MQTT_PUBLIC_PORT: "8883"
+      MQTT_PUBLIC_TLS: "true"
+
+  # ---------------------------------------------------------------- Nginx + TLS
+  nginx:
+    environment:
+      DOMAIN: ${DOMAIN:?Dat DOMAIN trong .env}
+      # Image nginx chính thức chạy envsubst cho /etc/nginx/templates/*.template lúc khởi động;
+      # ghi kết quả đè lên /etc/nginx/nginx.conf (bản dev đóng gói trong image)
+      NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx
+    ports: !override
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/templates/prod.conf.template:/etc/nginx/templates/nginx.conf.template:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot:ro
+
+  # Chạy theo lệnh (không tự bật): lấy chứng chỉ lần đầu và gia hạn. Xem deploy/init-certs.sh, deploy/renew-certs.sh
+  certbot:
+    image: certbot/certbot:latest
+    profiles: ["certbot"]
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+      - mosquitto-certs:/mosquitto-certs
+    networks: [backend-net]

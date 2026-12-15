@@ -1,0 +1,52 @@
+# Bí mật và cấu hình cục bộ
+.env
+docker-compose.override.yml
+infra/keys/out/
+
+# Dữ liệu bản đồ của nhóm (Excel ~12 MB, CSV thời tiết): đặt tay vào infra/route-data/
+infra/route-data/road_network_export.xlsx
+infra/route-data/hanoi_environment_cleaned_v2.csv
+
+# Python
+**/__pycache__/
+**/.pytest_cache/
+
+# Build
+**/target/
+# Log JVM khi bị crash (thường do thiếu RAM)
+hs_err_pid*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Node
+node_modules/
+
+# Mô hình huấn luyện của route-service (chạy ngoài Docker)
+backend/route-service/models/
+
+# Firmware ESP32 (iot/firmware): thư mục build PlatformIO và cấu hình chứa mật khẩu Wi-Fi/MQTT
+iot/firmware/.pio/
+iot/firmware/include/NetworkConfig.h
+*.code-workspace
+
+# Chứng chỉ tự ký thử trên máy
+deploy/selfsigned/
+# Bản sao lưu .env do infra/scripts/set-lan-ip tạo
+.env.bak
+.env.bak-*
+
+# File nén (từng chứa khóa bí mật): không bao giờ commit
+*.zip
+*.pem.bak
+
+# Log chạy thử/giả lập
+*.log
+
+# Bản sao lưu database (pg_dump) trước khi đổi kiểu ID
+backup/
+
+# Ngữ cảnh OSM cho route-service (snapshot BBBike 2026-08-27 của nhóm, ~2 MB)
+infra/route-data/MapHaDongosm.pbf
