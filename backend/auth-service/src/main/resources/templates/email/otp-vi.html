@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Mã xác thực</title>
+</head>
+<body style="margin:0;padding:24px;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:8px;">
+    <tr>
+        <td style="padding:32px;">
+            <h1 style="margin:0 0 16px;font-size:20px;">DoAn2026</h1>
+            <p style="margin:0 0 16px;font-size:15px;line-height:1.5;">
+                Bạn vừa yêu cầu <strong th:text="${purpose}">xác thực đăng ký tài khoản</strong>.
+                Mã xác thực của bạn là:
+            </p>
+            <p style="margin:0 0 16px;font-size:32px;font-weight:bold;letter-spacing:8px;text-align:center;"
+               th:text="${code}">123456</p>
+            <p style="margin:0 0 16px;font-size:15px;line-height:1.5;">
+                Mã có hiệu lực trong <strong th:text="${expiresInMinutes}">5</strong> phút.
+            </p>
+            <p style="margin:0;font-size:13px;line-height:1.5;color:#6b7280;">
+                Không chia sẻ mã này cho bất kỳ ai, kể cả người tự nhận là nhân viên hỗ trợ.
+                Nếu bạn không thực hiện yêu cầu này, hãy bỏ qua email.
+            </p>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
