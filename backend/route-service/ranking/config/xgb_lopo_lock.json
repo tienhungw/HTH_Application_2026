@@ -1,0 +1,74 @@
+{
+  "lock": "xgb_lopo",
+  "status": "LOCKED",
+  "locked_at": "2026-11-16T08:10:05.717212+00:00",
+  "protocol": "03c.3e v1.2 — C07",
+  "code": {
+    "ranking/step09_lopo_eval.py": "e5b730d6391a65a66bf9080043e8cbaf13b2ad9e884aee53c08b16df972e9b7a",
+    "ranking/step07_build_feedback_dataset.py": "8987aa892a215081f1a10f0c3b50e5790a79c25609ee2e61197fe24e98d6e512",
+    "ranking/stage_b.py": "42f2e7d88cef718aa695bcda19631812686ca36ebbc940cef2920a0c468c506a",
+    "ranking/metrics.py": "e53f2c9bd3b7fbefa510b96360df16058442bdad1a06ee2360443e47310ce2d8",
+    "ranking/preprocess.py": "9b42e101e6ca981ecc4f4ac55e072b5e3e036e026aba1a1635630a01a8c16e97",
+    "fuzzy/engine.py": "84807012ac82142a607607b0d8d8bea3f4298e6c6dbd0979f0615d4d57c41517"
+  },
+  "stage_a_lock": "a32ae2d3beb9b9cddcd7f434d2e432d8219334619a5b243ceb28b6ae3db028b9",
+  "fuzzy_configs": {
+    "config/fuzzy_mf_v1.json": "7b22a3c720ee35270c64ae9b821520ac0557c31c6dc41baeab73c635f2ca5276",
+    "config/fuzzy_rules_v1.json": "34104cdc1aea65a5fdfebd086883e546403100fbfa634e7a97cfe366d5199df6"
+  },
+  "parameters": {
+    "stage_b_design": "hybrid: alpha * S_fuzzy + XGBoost correction",
+    "hybrid_params": {
+      "objective": "rank:ndcg",
+      "eval_metric": "ndcg@3",
+      "lambdarank_pair_method": "topk",
+      "lambdarank_num_pair_per_sample": 10,
+      "learning_rate": 0.05,
+      "max_depth": 3,
+      "min_child_weight": 5,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 1.0,
+      "tree_method": "hist",
+      "random_state": 20261116,
+      "n_jobs": -1
+    },
+    "alpha": 10,
+    "n_trees": 50,
+    "sensitivity": [
+      [
+        5,
+        50
+      ],
+      [
+        20,
+        50
+      ],
+      [
+        10,
+        25
+      ],
+      [
+        10,
+        100
+      ]
+    ],
+    "delta_noninferiority": 0.02,
+    "min_participants": 15,
+    "min_core_sessions": 4,
+    "seed": 20261116,
+    "n_boot": 5000,
+    "n_perm": 1000,
+    "primary_pairs": [
+      [
+        "core_B",
+        "fuzzy"
+      ],
+      [
+        "full_B",
+        "core_B"
+      ]
+    ],
+    "old_tool_version": "survey_app 1.0.0"
+  }
+}

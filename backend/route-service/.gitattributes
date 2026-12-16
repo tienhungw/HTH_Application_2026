@@ -1,0 +1,8 @@
+# RouteRanker.load so sha256 từng file với ranking/deploy/deployment.json (và ranking/config/*_lock.json):
+# git không được đổi kiểu xuống dòng của các file này
+config/*.json -text
+fuzzy/engine.py -text
+ranking/*.py -text
+ranking/config/*.json -text
+ranking/deploy/* -text
+ranking/data/** -text

@@ -1,0 +1,187 @@
+{
+  "feature_list_version": "feature_list_v1",
+  "status": "FROZEN",
+  "created_at": "2026-11-11T23:45:42.782340+00:00",
+  "source_file": "data/step03b3/interaction_features.csv",
+  "source_sha256": "8d4985acb9be99cc1088342b0a1fcf30336b0c1e8d9cfa25d8368d421b1a943e",
+  "data_versions": {
+    "route_features": {
+      "version": "route_features_v3",
+      "config_hash": "c8e9e6af52de0f74633f131677ef3e0f2824466a4ac494e7488f8df2d2ebc917"
+    },
+    "route_context_features": {
+      "version": "route_context_v1",
+      "config_hash": "a8095250b79e068e852edc0c900a15d3d6a6babac1a2dab6c1ae291fe193ceb6"
+    },
+    "osm_snapshot": "bbbike_2026-08-27",
+    "ranking_dataset": {
+      "groups": 720,
+      "candidates": 6486,
+      "seed_03a2": 20261102
+    },
+    "evidence_matrix": "03c3b_Atomic_Evidence_Matrix_v2_5.xlsx"
+  },
+  "fuzzy_inputs": [
+    {
+      "feature": "ix_distance_abs_error_ratio",
+      "criterion": "C01",
+      "role": "Ranking"
+    },
+    {
+      "feature": "route_intersection_density_per_km",
+      "criterion": "C08",
+      "role": "Ranking"
+    },
+    {
+      "feature": "route_crossings_per_km",
+      "criterion": "C08",
+      "role": "Ranking"
+    },
+    {
+      "feature": "route_dedicated_path_ratio",
+      "criterion": "C09",
+      "role": "Ranking"
+    },
+    {
+      "feature": "route_circularity",
+      "criterion": "C10",
+      "role": "Ranking"
+    },
+    {
+      "feature": "route_green_blue_exposure_ratio",
+      "criterion": "C17",
+      "role": "Ranking"
+    },
+    {
+      "feature": "route_major_road_ratio",
+      "criterion": "C19",
+      "role": "Ranking"
+    },
+    {
+      "feature": "route_turn_density_per_km",
+      "criterion": "C07",
+      "role": "Modifier"
+    }
+  ],
+  "user_modifiers": [
+    {
+      "feature": "user_prefer_fewer_turns",
+      "criterion": "C16 → C07",
+      "role": "Modifier",
+      "missing_policy": "neutral (modifier không hoạt động)"
+    },
+    {
+      "feature": "user_prefer_low_intersections",
+      "criterion": "C08",
+      "role": "Modifier",
+      "missing_policy": "neutral (modifier không hoạt động)"
+    },
+    {
+      "feature": "user_avoid_busy_roads",
+      "criterion": "C15 → C19",
+      "role": "Modifier",
+      "missing_policy": "neutral (modifier không hoạt động)"
+    }
+  ],
+  "feature_sets": {
+    "fuzzy_ranking": {
+      "purpose": "Baseline",
+      "features": [
+        "ix_distance_abs_error_ratio",
+        "route_intersection_density_per_km",
+        "route_crossings_per_km",
+        "route_dedicated_path_ratio",
+        "route_circularity",
+        "route_green_blue_exposure_ratio",
+        "route_major_road_ratio",
+        "route_turn_density_per_km",
+        "user_prefer_fewer_turns",
+        "user_prefer_low_intersections",
+        "user_avoid_busy_roads"
+      ]
+    },
+    "xgboost_core": {
+      "purpose": "Kiểm tra khả năng học từ phản hồi",
+      "features": [
+        "ix_distance_abs_error_ratio",
+        "route_intersection_density_per_km",
+        "route_crossings_per_km",
+        "route_dedicated_path_ratio",
+        "route_circularity",
+        "route_green_blue_exposure_ratio",
+        "route_major_road_ratio",
+        "route_turn_density_per_km",
+        "user_prefer_fewer_turns",
+        "user_prefer_low_intersections",
+        "user_avoid_busy_roads"
+      ]
+    },
+    "xgboost_full": {
+      "purpose": "Kiểm tra giá trị của feature bổ sung",
+      "features": [
+        "ix_distance_abs_error_ratio",
+        "route_intersection_density_per_km",
+        "route_crossings_per_km",
+        "route_dedicated_path_ratio",
+        "route_circularity",
+        "route_green_blue_exposure_ratio",
+        "route_major_road_ratio",
+        "route_turn_density_per_km",
+        "user_prefer_fewer_turns",
+        "user_prefer_low_intersections",
+        "user_avoid_busy_roads",
+        "route_green_exposure_ratio",
+        "route_blue_exposure_ratio",
+        "route_residential_road_ratio",
+        "route_mean_radius_m",
+        "user_experience_level",
+        "user_comfortable_pace_sec_per_km",
+        "user_perceived_fitness_level",
+        "user_prefer_low_pollution",
+        "requested_goal",
+        "requested_intensity",
+        "context_target_distance_km"
+      ],
+      "extra_features": {
+        "route_green_exposure_ratio": "C17 · ngoài luật Fuzzy",
+        "route_blue_exposure_ratio": "C17 · ngoài luật Fuzzy",
+        "route_residential_road_ratio": "C15 · ngoài luật Fuzzy",
+        "route_mean_radius_m": "C10 · ngoài luật Fuzzy",
+        "user_experience_level": "Đặc điểm user (phân loại)",
+        "user_comfortable_pace_sec_per_km": "Đặc điểm user (số)",
+        "user_perceived_fitness_level": "Đặc điểm user (phân loại)",
+        "user_prefer_low_pollution": "Sở thích user (logic)",
+        "requested_goal": "Ngữ cảnh yêu cầu (phân loại)",
+        "requested_intensity": "Ngữ cảnh yêu cầu (phân loại)",
+        "context_target_distance_km": "Ngữ cảnh yêu cầu (số)"
+      },
+      "note": "Feature bổ sung chỉ mang tín hiệu thật khi nhãn có thông tin ngoài luật Fuzzy (phản hồi khảo sát)"
+    }
+  },
+  "categorical_encoding": "chốt ở Step 04 (experience_level, perceived_fitness_level, requested_goal, requested_intensity)",
+  "xgboost_missing_policy": "giữ NaN cho sở thích không khai báo (XGBoost xử lý giá trị thiếu)",
+  "warnings_only": [
+    "env_aqi (C11)",
+    "env_temperature_c (C12)"
+  ],
+  "decisions": {
+    "route_mean_radius_m": "Loại khỏi luật Fuzzy (không có căn cứ chiều tác động, phản ánh chiều dài); chỉ trong xgboost_full",
+    "user_prefer_fewer_turns_false": "Trung lập — không thưởng route nhiều rẽ",
+    "outlier_review": "Không loại/sửa giá trị nào; 3 route cực đoan đã xác nhận bằng mắt"
+  },
+  "excluded": {
+    "ix_duration_abs_error_ratio": "Trùng C01 trong nhóm (ρ = 1,000)",
+    "route_estimated_time_sec": "Trùng route_length_m (r = 1,0)",
+    "route_max_radius_m": "Trùng route_mean_radius_m (r = 0,979)",
+    "route_total_abs_turn_deg": "Trùng route_turn_density_per_km trong nhóm (ρ = 0,900)",
+    "route_signals_per_km": "Chỉ khác biệt trong 25% nhóm",
+    "route_sidewalk_known_ratio": "Độ phủ OSM 0,6%; khác biệt trong 2,6% nhóm",
+    "route_convenience_within_100m": "Độ hợp lệ thấp (OSM bỏ sót điểm bán nhỏ); trùng crossings/intersection",
+    "env_data_available": "Hằng số",
+    "user_has_running_history": "Hằng số",
+    "env_*, ix_*_aqi, ix_*_temperature_c": "C11, C12 chỉ Warning; C14 Excluded (ADR-1)",
+    "user_air_pollution_sensitivity": "Thông tin sức khỏe; C11 chỉ Warning — không thu trong khảo sát",
+    "user_heat_sensitivity": "Thông tin sức khỏe; C12 chỉ Warning — không thu trong khảo sát"
+  },
+  "policy_source": "Evidence Matrix v2.5 — Criteria_Coverage, Decisions_v2.5"
+}

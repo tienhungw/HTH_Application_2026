@@ -1,0 +1,100 @@
+{
+  "rules_version": "fuzzy_rules_v1",
+  "consequents": {
+    "good": 1.0,
+    "middle": 0.5,
+    "bad": 0.0
+  },
+  "feature_direction": {
+    "ix_distance_abs_error_ratio": "low_good",
+    "route_intersection_density_per_km": "low_good",
+    "route_crossings_per_km": "low_good",
+    "route_dedicated_path_ratio": "high_good",
+    "route_circularity": "high_good",
+    "route_green_blue_exposure_ratio": "high_good",
+    "route_major_road_ratio": "low_good",
+    "route_turn_density_per_km": "low_good"
+  },
+  "criteria": {
+    "C01": {
+      "features": {
+        "ix_distance_abs_error_ratio": 1.0
+      },
+      "weight": 3
+    },
+    "C08": {
+      "features": {
+        "route_intersection_density_per_km": 0.7,
+        "route_crossings_per_km": 0.3
+      },
+      "weight": 2
+    },
+    "C09": {
+      "features": {
+        "route_dedicated_path_ratio": 1.0
+      },
+      "weight": 1
+    },
+    "C10": {
+      "features": {
+        "route_circularity": 1.0
+      },
+      "weight": 1
+    },
+    "C17": {
+      "features": {
+        "route_green_blue_exposure_ratio": 1.0
+      },
+      "weight": 2
+    },
+    "C19": {
+      "features": {
+        "route_major_road_ratio": 1.0
+      },
+      "weight": 2
+    },
+    "C07": {
+      "features": {
+        "route_turn_density_per_km": 1.0
+      },
+      "weight": 2
+    }
+  },
+  "modifiers": {
+    "C07": {
+      "preference": "user_prefer_fewer_turns",
+      "type": "activate"
+    },
+    "C08": {
+      "preference": "user_prefer_low_intersections",
+      "type": "multiply",
+      "factor": 1.5
+    },
+    "C19": {
+      "preference": "user_avoid_busy_roads",
+      "type": "multiply",
+      "factor": 1.5
+    }
+  },
+  "missing_policy": {
+    "feature_value": "điểm feature = 0,5 (trung lập), giữ nguyên trọng số",
+    "user_preference": "như false (modifier không hoạt động)"
+  },
+  "status": "FROZEN",
+  "created_at": "2026-11-12T15:07:17.895029+00:00",
+  "mf_config": "config/fuzzy_mf_v1.json",
+  "mf_sha256": "7b22a3c720ee35270c64ae9b821520ac0557c31c6dc41baeab73c635f2ca5276",
+  "feature_list_sha256": "b9ba88a8768589e33dae82d9120a9a8d267420e57aced10933deccc22e13675f",
+  "inference": "TSK bậc 0, 24 luật một tiền đề (8 feature × 3 tập), gộp theo tiêu chí, tổng hợp trung bình có trọng số",
+  "tie_rules": {
+    "epsilon": 1e-09,
+    "definition": "hai ứng viên cùng nhóm hòa khi |S_i − S_j| ≤ epsilon, tính trên S đầy đủ độ chính xác",
+    "primary": "tỷ lệ gộp: tổng số cặp hòa / tổng số cặp của mọi nhóm",
+    "secondary": [
+      "trung bình tỷ lệ hòa của từng nhóm",
+      "tỷ lệ gộp khi làm tròn S tới 4 và 3 chữ số thập phân"
+    ],
+    "top1": "ứng viên đứng đầu = tập các ứng viên có S cách max ≤ epsilon; 'giữ nguyên' khi hai tập giao nhau",
+    "spearman": "Spearman trong từng nhóm; nhóm có thứ hạng hằng số ở một trong hai bản bị loại và được đếm riêng; tổng hợp bằng trung vị và tứ phân vị dưới"
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "preprocess_version": "xgb_preprocess_v1",
+  "bool_features": [
+    "user_prefer_fewer_turns",
+    "user_prefer_low_intersections",
+    "user_avoid_busy_roads",
+    "user_prefer_low_pollution"
+  ],
+  "ordinal_maps": {
+    "user_experience_level": {
+      "BEGINNER": 0,
+      "INTERMEDIATE": 1,
+      "ADVANCED": 2
+    },
+    "requested_intensity": {
+      "LOW": 0,
+      "MODERATE": 1,
+      "HIGH": 2
+    }
+  },
+  "ordinal_numeric": {
+    "user_perceived_fitness_level": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "one_hot": {
+    "requested_goal": [
+      "EASY_RUN",
+      "ENDURANCE",
+      "FITNESS",
+      "SPEED",
+      "OTHER"
+    ]
+  },
+  "nullable": [
+    "route_circularity",
+    "user_avoid_busy_roads",
+    "user_perceived_fitness_level",
+    "user_prefer_fewer_turns",
+    "user_prefer_low_intersections",
+    "user_prefer_low_pollution"
+  ],
+  "numeric_ranges": {
+    "ix_distance_abs_error_ratio": [
+      0,
+      null
+    ],
+    "route_intersection_density_per_km": [
+      0,
+      null
+    ],
+    "route_crossings_per_km": [
+      0,
+      null
+    ],
+    "route_turn_density_per_km": [
+      0,
+      null
+    ],
+    "route_mean_radius_m": [
+      0,
+      null
+    ],
+    "route_circularity": [
+      0,
+      1
+    ],
+    "route_dedicated_path_ratio": [
+      0,
+      1
+    ],
+    "route_green_blue_exposure_ratio": [
+      0,
+      1
+    ],
+    "route_major_road_ratio": [
+      0,
+      1
+    ],
+    "route_green_exposure_ratio": [
+      0,
+      1
+    ],
+    "route_blue_exposure_ratio": [
+      0,
+      1
+    ],
+    "route_residential_road_ratio": [
+      0,
+      1
+    ],
+    "user_comfortable_pace_sec_per_km": [
+      180,
+      900
+    ],
+    "context_target_distance_km": [
+      0,
+      null
+    ]
+  },
+  "feature_sets": {
+    "xgboost_core": {
+      "raw": [
+        "ix_distance_abs_error_ratio",
+        "route_intersection_density_per_km",
+        "route_crossings_per_km",
+        "route_dedicated_path_ratio",
+        "route_circularity",
+        "route_green_blue_exposure_ratio",
+        "route_major_road_ratio",
+        "route_turn_density_per_km",
+        "user_prefer_fewer_turns",
+        "user_prefer_low_intersections",
+        "user_avoid_busy_roads"
+      ],
+      "encoded": [
+        "ix_distance_abs_error_ratio",
+        "route_intersection_density_per_km",
+        "route_crossings_per_km",
+        "route_dedicated_path_ratio",
+        "route_circularity",
+        "route_green_blue_exposure_ratio",
+        "route_major_road_ratio",
+        "route_turn_density_per_km",
+        "user_prefer_fewer_turns",
+        "user_prefer_low_intersections",
+        "user_avoid_busy_roads"
+      ]
+    },
+    "xgboost_full": {
+      "raw": [
+        "ix_distance_abs_error_ratio",
+        "route_intersection_density_per_km",
+        "route_crossings_per_km",
+        "route_dedicated_path_ratio",
+        "route_circularity",
+        "route_green_blue_exposure_ratio",
+        "route_major_road_ratio",
+        "route_turn_density_per_km",
+        "user_prefer_fewer_turns",
+        "user_prefer_low_intersections",
+        "user_avoid_busy_roads",
+        "route_green_exposure_ratio",
+        "route_blue_exposure_ratio",
+        "route_residential_road_ratio",
+        "route_mean_radius_m",
+        "user_experience_level",
+        "user_comfortable_pace_sec_per_km",
+        "user_perceived_fitness_level",
+        "user_prefer_low_pollution",
+        "requested_goal",
+        "requested_intensity",
+        "context_target_distance_km"
+      ],
+      "encoded": [
+        "ix_distance_abs_error_ratio",
+        "route_intersection_density_per_km",
+        "route_crossings_per_km",
+        "route_dedicated_path_ratio",
+        "route_circularity",
+        "route_green_blue_exposure_ratio",
+        "route_major_road_ratio",
+        "route_turn_density_per_km",
+        "user_prefer_fewer_turns",
+        "user_prefer_low_intersections",
+        "user_avoid_busy_roads",
+        "route_green_exposure_ratio",
+        "route_blue_exposure_ratio",
+        "route_residential_road_ratio",
+        "route_mean_radius_m",
+        "user_experience_level",
+        "user_comfortable_pace_sec_per_km",
+        "user_perceived_fitness_level",
+        "user_prefer_low_pollution",
+        "requested_goal__EASY_RUN",
+        "requested_goal__ENDURANCE",
+        "requested_goal__FITNESS",
+        "requested_goal__SPEED",
+        "requested_goal__OTHER",
+        "requested_intensity",
+        "context_target_distance_km"
+      ]
+    }
+  },
+  "missing_policy": "NaN giữ nguyên cho cột nullable; XGBoost học hướng rẽ mặc định cho giá trị thiếu",
+  "unknown_category_policy": "báo lỗi",
+  "status": "FROZEN",
+  "created_at": "2026-11-15T13:20:58.727662+00:00"
+}

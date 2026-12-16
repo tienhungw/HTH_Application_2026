@@ -1,0 +1,214 @@
+{
+  "mapping_version": "osm_context_mapping_v1",
+  "description": "Quy tắc phân loại tag OSM cho Step 03D.2. Mọi thay đổi trong file này làm đổi mapping_hash.",
+  "snap": {
+    "tolerance_m": 1.0,
+    "search_cell_deg": 0.0001
+  },
+  "points": [
+    {
+      "category": "crossing",
+      "tag": "highway",
+      "values": [
+        "crossing"
+      ],
+      "subtype_from": "crossing",
+      "sources": [
+        "node"
+      ]
+    },
+    {
+      "category": "traffic_signals",
+      "tag": "highway",
+      "values": [
+        "traffic_signals"
+      ],
+      "subtype_from": null,
+      "sources": [
+        "node"
+      ]
+    },
+    {
+      "category": "traffic_signals",
+      "tag": "crossing",
+      "values": [
+        "traffic_signals"
+      ],
+      "subtype_from": null,
+      "sources": [
+        "node"
+      ]
+    },
+    {
+      "category": "convenience",
+      "tag": "shop",
+      "values": [
+        "convenience"
+      ],
+      "subtype_from": "brand",
+      "sources": [
+        "node",
+        "way"
+      ]
+    },
+    {
+      "category": "toilets",
+      "tag": "amenity",
+      "values": [
+        "toilets"
+      ],
+      "subtype_from": null,
+      "sources": [
+        "node",
+        "way"
+      ]
+    },
+    {
+      "category": "drinking_water",
+      "tag": "amenity",
+      "values": [
+        "drinking_water"
+      ],
+      "subtype_from": null,
+      "sources": [
+        "node",
+        "way"
+      ]
+    }
+  ],
+  "areas": [
+    {
+      "category": "park",
+      "context_class": "green",
+      "tag": "leisure",
+      "values": [
+        "park"
+      ],
+      "min_area_m2": 0
+    },
+    {
+      "category": "garden",
+      "context_class": "green",
+      "tag": "leisure",
+      "values": [
+        "garden"
+      ],
+      "min_area_m2": 0
+    },
+    {
+      "category": "recreation_ground",
+      "context_class": "green",
+      "tag": "landuse",
+      "values": [
+        "recreation_ground"
+      ],
+      "min_area_m2": 0
+    },
+    {
+      "category": "nature_reserve",
+      "context_class": "green",
+      "tag": "leisure",
+      "values": [
+        "nature_reserve"
+      ],
+      "min_area_m2": 0
+    },
+    {
+      "category": "water",
+      "context_class": "blue",
+      "tag": "natural",
+      "values": [
+        "water"
+      ],
+      "min_area_m2": 0
+    },
+    {
+      "category": "reservoir",
+      "context_class": "blue",
+      "tag": "landuse",
+      "values": [
+        "reservoir"
+      ],
+      "min_area_m2": 0
+    },
+    {
+      "category": "riverbank",
+      "context_class": "blue",
+      "tag": "waterway",
+      "values": [
+        "riverbank"
+      ],
+      "min_area_m2": 0
+    },
+    {
+      "category": "wood",
+      "context_class": "green",
+      "tag": "natural",
+      "values": [
+        "wood"
+      ],
+      "min_area_m2": 0
+    },
+    {
+      "category": "forest",
+      "context_class": "green",
+      "tag": "landuse",
+      "values": [
+        "forest"
+      ],
+      "min_area_m2": 0
+    },
+    {
+      "category": "grassland",
+      "context_class": "green",
+      "tag": "natural",
+      "values": [
+        "grassland"
+      ],
+      "min_area_m2": 0
+    },
+    {
+      "category": "grass",
+      "context_class": "green",
+      "tag": "landuse",
+      "values": [
+        "grass",
+        "village_green"
+      ],
+      "min_area_m2": 0
+    }
+  ],
+  "lines": [
+    {
+      "category": "river",
+      "context_class": "blue",
+      "tag": "waterway",
+      "values": [
+        "river"
+      ]
+    },
+    {
+      "category": "canal",
+      "context_class": "blue",
+      "tag": "waterway",
+      "values": [
+        "canal"
+      ]
+    },
+    {
+      "category": "stream",
+      "context_class": "blue",
+      "tag": "waterway",
+      "values": [
+        "stream"
+      ]
+    }
+  ],
+  "notes": [
+    "areas/lines: một đối tượng chỉ nhận quy tắc ĐẦU TIÊN khớp (theo thứ tự trong danh sách) để không bị tính hai lần.",
+    "points: một node có thể thuộc nhiều category (vd crossing có đèn tín hiệu được ghi ở cả crossing và traffic_signals).",
+    "min_area_m2 = 0 cho mọi loại: bảng osm_context_areas lưu ĐẦY ĐỦ dữ liệu gốc. Ngưỡng diện tích tối thiểu cho cỏ/cây/rừng (đề xuất 2.000 m²) và quy tắc loại dải phân cách được áp ở bước tính đặc trưng 03D.3, để còn lập bảng phân bố và làm phân tích độ nhạy.",
+    "Không lấy waterway=drain/ditch và natural=tree_row vì không mang ý nghĩa cảnh quan cho người chạy.",
+    "Công viên access=private vẫn được nạp, kèm cột access; cách xử lý quyết định ở bước tính đặc trưng."
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "step": "ranking/step07",
+  "demo": false,
+  "created_at": "2026-11-18T19:35:55.855431+00:00",
+  "dataset": {
+    "path": "ranking/data/step07/feedback_dataset.csv",
+    "sha256": "fa95c10ea0457eb12f45ccb33db665ca4555078e0f3d9c1eddf83b18075ac946"
+  },
+  "preprocess_sha256": "71b7f96c72b3b3a7ce2d279b7cf7fd757791b38eb7c81607fa16fc507e1b345f",
+  "data_versions": {
+    "route_features": [
+      "route_features_v3",
+      "c8e9e6af52de0f74633f131677ef3e0f2824466a4ac494e7488f8df2d2ebc917"
+    ],
+    "route_context_features": [
+      "route_context_v1",
+      "a8095250b79e068e852edc0c900a15d3d6a6babac1a2dab6c1ae291fe193ceb6"
+    ]
+  },
+  "selection": {
+    "status": "submitted",
+    "excluded_participants": [
+      "P00"
+    ],
+    "bands": [
+      "core",
+      "extended"
+    ],
+    "fast_session_sec": 30,
+    "fast_sessions": "giữ, đánh dấu"
+  },
+  "gain": "stars - 1",
+  "feature_columns": [
+    "ix_distance_abs_error_ratio",
+    "route_intersection_density_per_km",
+    "route_crossings_per_km",
+    "route_dedicated_path_ratio",
+    "route_circularity",
+    "route_green_blue_exposure_ratio",
+    "route_major_road_ratio",
+    "route_turn_density_per_km",
+    "user_prefer_fewer_turns",
+    "user_prefer_low_intersections",
+    "user_avoid_busy_roads",
+    "route_green_exposure_ratio",
+    "route_blue_exposure_ratio",
+    "route_residential_road_ratio",
+    "route_mean_radius_m",
+    "user_experience_level",
+    "user_comfortable_pace_sec_per_km",
+    "user_perceived_fitness_level",
+    "user_prefer_low_pollution",
+    "requested_goal",
+    "requested_intensity",
+    "context_target_distance_km"
+  ],
+  "stats": {
+    "participants": 20,
+    "sessions": 198,
+    "sessions_core": 119,
+    "sessions_extended": 79,
+    "ratings": 1555,
+    "fast_sessions": 6,
+    "participants_with_ge4_core": 20,
+    "tool_versions": {
+      "survey_app 1.1.0 (gen_road v27)": 159,
+      "survey_app 1.1.1 (gen_road v27)": 30,
+      "survey_app 1.0.0": 9
+    },
+    "missing_pct": {
+      "route_circularity": 0.71,
+      "user_prefer_fewer_turns": 39.81,
+      "user_prefer_low_intersections": 44.95,
+      "user_avoid_busy_roads": 44.95,
+      "user_perceived_fitness_level": 4.95,
+      "user_prefer_low_pollution": 40.0
+    }
+  }
+}

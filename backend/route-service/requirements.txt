@@ -1,0 +1,29 @@
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+pydantic==2.10.4
+pydantic-settings==2.7.1
+psycopg[binary,pool]==3.2.3
+# Mã của nhóm (gen_road, environment_pipeline, scripts) dùng psycopg2
+psycopg2-binary==2.9.10
+redis==5.2.1
+httpx==0.28.1
+python-dotenv==1.0.1
+pytest==8.3.4
+pytest-asyncio==0.25.0
+aiokafka==0.12.0
+apscheduler==3.11.0
+# Cùng phiên bản với RunningRouteSystem (requirements.txt của nhóm): mô hình core_B lưu bằng xgboost 3.4.1,
+# đặc trưng v3 / ngữ cảnh tính bằng shapely, numpy, networkx này
+numpy==2.5.4
+pandas==3.1.0
+scipy==1.18.1
+# Bản CPU của cùng xgboost 3.4.1 (bản thường kéo thêm nvidia-nccl ~200 MB cho GPU)
+xgboost-cpu==3.4.1
+# xgboost.XGBRanker (API sklearn) cần scikit-learn
+scikit-learn==1.9.1
+networkx==3.7
+shapely==2.2.0
+pyproj==3.8.0
+# route-data-init: nạp Excel bản đồ và ngữ cảnh OSM (.pbf)
+openpyxl==3.1.5
+osmium==4.3.2

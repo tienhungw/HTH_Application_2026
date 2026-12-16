@@ -1,0 +1,207 @@
+{
+  "lock": "xgb_stage_a",
+  "status": "LOCKED",
+  "locked_at": "2026-11-16T05:50:54.888576+00:00",
+  "purpose": "Mô hình tiền huấn luyện trên dữ liệu tổng hợp + nhãn Fuzzy v1; điểm xuất phát của giai đoạn B",
+  "files": {
+    "dataset": {
+      "path": "ranking/data/step01/dataset_v1.csv",
+      "sha256": "6ea4e3f1a0d4c013d7a591b179fde773d104fd67afeb663746aa00813153ed3a"
+    },
+    "split_requests": {
+      "path": "ranking/data/step01/split_requests_v1.csv",
+      "sha256": "2960157f9e5e8f65053804498028b47414643067ddf2b6cc46ecdbfc16bcd97c"
+    },
+    "preprocess": {
+      "path": "ranking/config/xgb_preprocess_v1.json",
+      "sha256": "71b7f96c72b3b3a7ce2d279b7cf7fd757791b38eb7c81607fa16fc507e1b345f"
+    },
+    "model_core_A": {
+      "path": "ranking/models/xgb_core_A.json",
+      "sha256": "538e72488c12809b2347a96517ca8cc78fc74fa5dbf7bbda48ba2ee8de16b11a"
+    },
+    "model_full_A": {
+      "path": "ranking/models/xgb_full_A.json",
+      "sha256": "8a9f64c13c0a55e4fd2b8d61e3853868efd28bed08fde6e932b5066e8e2d7366"
+    },
+    "code_preprocess.py": {
+      "path": "ranking/preprocess.py",
+      "sha256": "9b42e101e6ca981ecc4f4ac55e072b5e3e036e026aba1a1635630a01a8c16e97"
+    },
+    "code_metrics.py": {
+      "path": "ranking/metrics.py",
+      "sha256": "e53f2c9bd3b7fbefa510b96360df16058442bdad1a06ee2360443e47310ce2d8"
+    }
+  },
+  "versions": {
+    "xgboost": "3.4.1",
+    "scikit_learn": "1.9.1",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "python": "3.12.6"
+  },
+  "models": {
+    "core": {
+      "params": {
+        "max_depth": 4,
+        "learning_rate": 0.1,
+        "min_child_weight": 5
+      },
+      "n_estimators": 211,
+      "encoded_columns": [
+        "ix_distance_abs_error_ratio",
+        "route_intersection_density_per_km",
+        "route_crossings_per_km",
+        "route_dedicated_path_ratio",
+        "route_circularity",
+        "route_green_blue_exposure_ratio",
+        "route_major_road_ratio",
+        "route_turn_density_per_km",
+        "user_prefer_fewer_turns",
+        "user_prefer_low_intersections",
+        "user_avoid_busy_roads"
+      ],
+      "cv_ndcg3_mean": 0.9765268440502425,
+      "cv_ndcg3_std": 0.007861261660584897
+    },
+    "full": {
+      "params": {
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "min_child_weight": 5
+      },
+      "n_estimators": 171,
+      "encoded_columns": [
+        "ix_distance_abs_error_ratio",
+        "route_intersection_density_per_km",
+        "route_crossings_per_km",
+        "route_dedicated_path_ratio",
+        "route_circularity",
+        "route_green_blue_exposure_ratio",
+        "route_major_road_ratio",
+        "route_turn_density_per_km",
+        "user_prefer_fewer_turns",
+        "user_prefer_low_intersections",
+        "user_avoid_busy_roads",
+        "route_green_exposure_ratio",
+        "route_blue_exposure_ratio",
+        "route_residential_road_ratio",
+        "route_mean_radius_m",
+        "user_experience_level",
+        "user_comfortable_pace_sec_per_km",
+        "user_perceived_fitness_level",
+        "user_prefer_low_pollution",
+        "requested_goal__EASY_RUN",
+        "requested_goal__ENDURANCE",
+        "requested_goal__FITNESS",
+        "requested_goal__SPEED",
+        "requested_goal__OTHER",
+        "requested_intensity",
+        "context_target_distance_km"
+      ],
+      "cv_ndcg3_mean": 0.9753894511663666,
+      "cv_ndcg3_std": 0.0040158464212823475
+    }
+  },
+  "fixed_params": {
+    "objective": "rank:ndcg",
+    "eval_metric": "ndcg@3",
+    "lambdarank_pair_method": "topk",
+    "lambdarank_num_pair_per_sample": 10,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "tree_method": "hist",
+    "n_estimators": 1000,
+    "early_stopping_rounds": 50,
+    "random_state": 20261115,
+    "n_jobs": -1
+  },
+  "grid": {
+    "max_depth": [
+      3,
+      4,
+      6
+    ],
+    "learning_rate": [
+      0.05,
+      0.1
+    ],
+    "min_child_weight": [
+      1,
+      5
+    ]
+  },
+  "test_results": {
+    "ndcg3": {
+      "fuzzy_S": 1.0,
+      "core_A": 0.9834518506425226,
+      "full_A": 0.9782283651021949,
+      "distance_only": 0.8713654872621232,
+      "random": 0.663015295893888
+    },
+    "top1": {
+      "fuzzy_S": 1.0,
+      "core_A": 0.9855072463768116,
+      "full_A": 0.9637681159420289,
+      "distance_only": 0.7028985507246377,
+      "random": 0.45644927536231883
+    },
+    "train_ndcg3": {
+      "core_A": 0.9994154409145771,
+      "full_A": 0.9961344818540574
+    },
+    "core_minus_full_ndcg3": {
+      "diff": 0.005223485540327699,
+      "ci": [
+        0.0,
+        0.010823266157058904
+      ]
+    },
+    "full_extra_columns": {
+      "gain_share": 0.13067955302043874,
+      "shap_share": 0.10718976909993216
+    },
+    "spearman_with_S_median": {
+      "core_A": 0.927272727272727,
+      "full_A": 0.9038961038961038,
+      "distance_only": 0.6484848484848484
+    },
+    "test": {
+      "rows": 1382,
+      "groups": 154,
+      "requests": 16
+    }
+  },
+  "survey_exclusion": {
+    "checked": true,
+    "sources": [
+      "survey.sessions",
+      "survey.generation_attempts",
+      "road_network.route_requests.request_source"
+    ],
+    "survey_request_ids_in_db": 82,
+    "rows_removed": 0,
+    "requests_removed": 0
+  },
+  "consistency_checks": {
+    "dataset_step01": true,
+    "dataset_step03": true,
+    "dataset_step04": true,
+    "preprocess_frozen": true,
+    "preprocess_step03": true,
+    "preprocess_step04": true,
+    "step03_not_quick": true,
+    "test_not_used_in_step03": true,
+    "survey_exclusion_checked": true,
+    "model_core_step03": true,
+    "model_core_step04": true,
+    "model_full_step03": true,
+    "model_full_step04": true
+  },
+  "rules": [
+    "Không huấn luyện lại, không đổi siêu tham số giai đoạn A sau thời điểm khóa.",
+    "Giai đoạn B (step08) và đánh giá LOPO (step09) phải chạy --verify trước khi dùng mô hình A.",
+    "Thay đổi bất kỳ → phiên bản mới (stage A v2), ghi rõ lý do và thời điểm so với dữ liệu khảo sát."
+  ]
+}

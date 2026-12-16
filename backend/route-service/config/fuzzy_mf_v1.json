@@ -1,0 +1,175 @@
+{
+  "mf_version": "fuzzy_mf_v1",
+  "status": "FROZEN",
+  "created_at": "2026-11-12T12:27:26.735381+00:00",
+  "source_file": "data/step03b3/interaction_features.csv",
+  "source_sha256": "8d4985acb9be99cc1088342b0a1fcf30336b0c1e8d9cfa25d8368d421b1a943e",
+  "feature_list": "config/feature_list_v1.json",
+  "feature_list_sha256": "b9ba88a8768589e33dae82d9120a9a8d267420e57aced10933deccc22e13675f",
+  "quantiles_for_quantile_scheme": [
+    0.1,
+    0.5,
+    0.9
+  ],
+  "statistics_unit": "route-level (1.546 route duy nhất) cho route_*; dòng cho ix_*",
+  "out_of_range": "bão hòa ở tập đầu/cuối",
+  "features": {
+    "ix_distance_abs_error_ratio": {
+      "criterion": "C01",
+      "linguistic_variable": "Độ lệch cự ly",
+      "terms": [
+        "Khớp tốt",
+        "Khớp vừa",
+        "Lệch nhiều"
+      ],
+      "good_term": "Khớp tốt",
+      "anchor_scheme": "fixed",
+      "anchor_rule": "điểm neo cố định",
+      "anchors": [
+        0.05,
+        0.1,
+        0.15
+      ],
+      "shape": "Ruspini: vai trái – tam giác – vai phải",
+      "missing_policy": "không tính độ thuộc; tiêu chí trung lập ở 03c.5"
+    },
+    "route_intersection_density_per_km": {
+      "criterion": "C08",
+      "linguistic_variable": "Mật độ giao cắt",
+      "terms": [
+        "Ít",
+        "Vừa",
+        "Nhiều"
+      ],
+      "good_term": "Ít",
+      "anchor_scheme": "quantile",
+      "anchor_rule": "p10, p50, p90 của route",
+      "anchors": [
+        9.190496040375367,
+        13.793536693188026,
+        21.297554550605057
+      ],
+      "shape": "Ruspini: vai trái – tam giác – vai phải",
+      "missing_policy": "không tính độ thuộc; tiêu chí trung lập ở 03c.5"
+    },
+    "route_crossings_per_km": {
+      "criterion": "C08",
+      "linguistic_variable": "Điểm sang đường",
+      "terms": [
+        "Không",
+        "Ít",
+        "Nhiều"
+      ],
+      "good_term": "Không",
+      "anchor_scheme": "zero_inflated",
+      "anchor_rule": "0, trung vị phần > 0, p90 phần > 0",
+      "anchors": [
+        0.0,
+        2.834658,
+        7.535851
+      ],
+      "shape": "Ruspini: vai trái – tam giác – vai phải",
+      "missing_policy": "không tính độ thuộc; tiêu chí trung lập ở 03c.5"
+    },
+    "route_dedicated_path_ratio": {
+      "criterion": "C09",
+      "linguistic_variable": "Đường dành riêng",
+      "terms": [
+        "Không",
+        "Ít",
+        "Nhiều"
+      ],
+      "good_term": "Nhiều",
+      "anchor_scheme": "zero_inflated",
+      "anchor_rule": "0, trung vị phần > 0, p90 phần > 0",
+      "anchors": [
+        0.0,
+        0.3100483880799399,
+        0.6146373073265043
+      ],
+      "shape": "Ruspini: vai trái – tam giác – vai phải",
+      "missing_policy": "không tính độ thuộc; tiêu chí trung lập ở 03c.5"
+    },
+    "route_circularity": {
+      "criterion": "C10",
+      "linguistic_variable": "Độ tròn vòng chạy",
+      "terms": [
+        "Thấp",
+        "Vừa",
+        "Cao"
+      ],
+      "good_term": "Cao",
+      "anchor_scheme": "quantile",
+      "anchor_rule": "p10, p50, p90 của route",
+      "anchors": [
+        0.19354038463100848,
+        0.33035786955221863,
+        0.49751303619106724
+      ],
+      "shape": "Ruspini: vai trái – tam giác – vai phải",
+      "missing_policy": "không tính độ thuộc; tiêu chí trung lập ở 03c.5"
+    },
+    "route_green_blue_exposure_ratio": {
+      "criterion": "C17",
+      "linguistic_variable": "Cảnh quan",
+      "terms": [
+        "Ít",
+        "Vừa",
+        "Nhiều"
+      ],
+      "good_term": "Nhiều",
+      "anchor_scheme": "quantile",
+      "anchor_rule": "p10, p50, p90 của route",
+      "anchors": [
+        0.0,
+        0.110457,
+        0.342068
+      ],
+      "shape": "Ruspini: vai trái – tam giác – vai phải",
+      "missing_policy": "không tính độ thuộc; tiêu chí trung lập ở 03c.5"
+    },
+    "route_major_road_ratio": {
+      "criterion": "C19",
+      "linguistic_variable": "Đường lớn",
+      "terms": [
+        "Ít",
+        "Vừa",
+        "Nhiều"
+      ],
+      "good_term": "Ít",
+      "anchor_scheme": "quantile",
+      "anchor_rule": "p10, p50, p90 của route",
+      "anchors": [
+        0.0,
+        0.0880841941949357,
+        0.31412182387717175
+      ],
+      "shape": "Ruspini: vai trái – tam giác – vai phải",
+      "missing_policy": "không tính độ thuộc; tiêu chí trung lập ở 03c.5"
+    },
+    "route_turn_density_per_km": {
+      "criterion": "C07",
+      "linguistic_variable": "Mật độ rẽ",
+      "terms": [
+        "Ít",
+        "Vừa",
+        "Nhiều"
+      ],
+      "good_term": "Ít (khi user muốn ít rẽ)",
+      "anchor_scheme": "quantile",
+      "anchor_rule": "p10, p50, p90 của route",
+      "anchors": [
+        3.930505957961814,
+        6.623282030293455,
+        11.028753720379898
+      ],
+      "shape": "Ruspini: vai trái – tam giác – vai phải",
+      "missing_policy": "không tính độ thuộc; tiêu chí trung lập ở 03c.5"
+    }
+  },
+  "user_modifiers": {
+    "user_prefer_fewer_turns": "true / false / thiếu — không có hàm thuộc; thiếu = false = trung lập",
+    "user_prefer_low_intersections": "true / false / thiếu — không có hàm thuộc; thiếu = false = trung lập",
+    "user_avoid_busy_roads": "true / false / thiếu — không có hàm thuộc; thiếu = false = trung lập"
+  }
+}
