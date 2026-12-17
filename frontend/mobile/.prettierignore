@@ -1,0 +1,5 @@
+node_modules
+src/types/api
+coverage
+.expo
+android
