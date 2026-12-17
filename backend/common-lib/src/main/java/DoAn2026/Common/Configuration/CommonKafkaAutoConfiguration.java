@@ -2,6 +2,7 @@ package DoAn2026.Common.Configuration;
 
 import DoAn2026.Common.Constants.KafkaTopics;
 import DoAn2026.Common.Event.EventEnvelope;
+import DoAn2026.Common.Event.EventOutbox;
 import DoAn2026.Common.Event.EventPublisher;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -108,7 +109,8 @@ public class CommonKafkaAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public EventPublisher eventPublisher(KafkaTemplate<String, Object> kafkaTemplate,
-                                         @Value("${spring.application.name:unknown}") String serviceName) {
-        return new EventPublisher(kafkaTemplate, serviceName);
+                                         @Value("${spring.application.name:unknown}") String serviceName,
+                                         ObjectProvider<EventOutbox> outbox) {
+        return new EventPublisher(kafkaTemplate, serviceName, outbox.getIfAvailable());
     }
 }
