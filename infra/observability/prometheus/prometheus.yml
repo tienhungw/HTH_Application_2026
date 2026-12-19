@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'spring-actuator'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets:
+          - api-gateway:8080
+          - auth-service:8081
+          - user-service:8082
+          # Thêm khi có service mới:
+          - social-service:8083
+          - club-service:8084
+          - device-service:8085
+          # - running-service:8086

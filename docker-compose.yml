@@ -259,6 +259,7 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PHONE: ${ADMIN_PHONE}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      OUTBOX_ENABLED: ${OUTBOX_ENABLED:-true}
       # Role chỉ được một phiên đăng nhập (đăng nhập nơi khác thì phiên cũ bị đăng xuất)
       APP_SESSION_SINGLE_SESSION_ROLES: ${APP_SESSION_SINGLE_SESSION_ROLES:-USER}
       # Đăng nhập Google / Facebook: để trống = tắt (backend/auth-service/README.md)
@@ -289,6 +290,7 @@ services:
     environment:
       <<: *app-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/user_db
+      OUTBOX_ENABLED: ${OUTBOX_ENABLED:-true}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
@@ -356,6 +358,7 @@ services:
     environment:
       <<: *app-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/social_db
+      OUTBOX_ENABLED: ${OUTBOX_ENABLED:-true}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       SPRING_DATA_REDIS_HOST: redis
@@ -401,6 +404,7 @@ services:
     environment:
       <<: *app-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/club_db
+      OUTBOX_ENABLED: ${OUTBOX_ENABLED:-true}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       SOCIAL_SERVICE_URL: http://social-service:8083
@@ -441,6 +445,7 @@ services:
       USER_SERVICE_URL: http://user-service:8082
       ROUTE_SERVICE_URL: http://route-service:8087
       SOCIAL_SERVICE_URL: http://social-service:8083
+      OUTBOX_ENABLED: ${OUTBOX_ENABLED:-true}
       # Dọn điểm GPS chi tiết (running-service README mục "Lưu điểm GPS")
       TRACK_RETENTION: ${TRACK_RETENTION:-P30D}
       TRACK_RETENTION_CRON: ${TRACK_RETENTION_CRON:-0 15 3 * * *}

@@ -23,7 +23,10 @@
         <module>auth-service</module>
         <module>user-service</module>
         <!-- Các module làm ở đợt sau -->
+        <module>social-service</module>
+        <module>club-service</module>
         <module>device-service</module>
+        <module>running-service</module>
     </modules>
 
     <properties>

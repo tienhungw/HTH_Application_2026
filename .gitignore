@@ -50,3 +50,6 @@ backup/
 
 # Ngữ cảnh OSM cho route-service (snapshot BBBike 2026-08-27 của nhóm, ~2 MB)
 infra/route-data/MapHaDongosm.pbf
+
+# APK build ra để cài lên điện thoại
+apk/
