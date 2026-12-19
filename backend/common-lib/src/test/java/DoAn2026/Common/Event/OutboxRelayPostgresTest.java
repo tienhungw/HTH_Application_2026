@@ -102,10 +102,6 @@ class OutboxRelayPostgresTest {
     @Test
     void allServicesUseTheSameTable() throws Exception {
         for (Path migration : OTHERS) {
-            // Service chưa được đưa vào repo thì bỏ qua; đã có thư mục mà thiếu migration thì test vẫn báo lỗi
-            if (!Files.isDirectory(migration.subpath(0, 2))) {
-                continue;
-            }
             assertThat(Files.readString(migration)).as(migration.toString()).isEqualTo(Files.readString(AUTH));
         }
     }

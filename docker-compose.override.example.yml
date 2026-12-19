@@ -1,0 +1,29 @@
+# Mở cổng các service ra máy host để debug (gọi thẳng, xem Swagger từng service).
+#
+# Cách dùng:
+#   cp docker-compose.override.example.yml docker-compose.override.yml
+#   docker compose up -d
+#
+# docker compose tự động gộp docker-compose.override.yml (file này đã nằm trong .gitignore).
+# Lưu ý: gọi thẳng service là bỏ qua Gateway, không có kiểm tra JWT.
+
+services:
+  auth-service:
+    ports:
+      - "8081:8081"
+
+  user-service:
+    ports:
+      - "8082:8082"
+
+  device-service:
+    ports:
+      - "8085:8085"
+
+  social-service:
+    ports:
+      - "8083:8083"
+
+  club-service:
+    ports:
+      - "8084:8084"
