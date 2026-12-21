@@ -24,7 +24,7 @@ public class TelemetryListener {
     private final RunTelemetryService telemetryService;
 
     // key = userId: các bản tin của một người cùng partition, đến đúng thứ tự
-    @KafkaListener(topics = KafkaTopics.DEVICE_TELEMETRY_RECEIVED, groupId = GROUP_ID)
+    @KafkaListener(topics = KafkaTopics.DEVICE_TELEMETRY_RECEIVED, groupId = GROUP_ID, concurrency = "6")
     public void onTelemetry(EventEnvelope<Object> envelope) {
         eventHandler.handle(envelope, KafkaTopics.DEVICE_TELEMETRY_RECEIVED, TelemetryReceivedPayload.class,
                 telemetryService::process);

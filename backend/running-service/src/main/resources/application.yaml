@@ -11,6 +11,8 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/running_db}
     username: ${POSTGRES_USER:doan}
     password: ${POSTGRES_PASSWORD:doan}
+    hikari:
+      maximum-pool-size: 20
   jpa:
     open-in-view: false
     hibernate:
